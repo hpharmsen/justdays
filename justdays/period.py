@@ -35,7 +35,7 @@ class Period:
         return f'{self.fromday} --> {self.untilday if self.untilday else ""}'
 
     def __repr__(self) -> str:
-        return f"Period({str(self)})"
+        return f'Period({self!s})'
 
     def __hash__(self):
         return hash(str(self))
@@ -59,29 +59,27 @@ class Period:
             if not other.untilday:
                 return False
             return self.fromday <= other.fromday < self.untilday and self.fromday <= other.untilday < self.untilday
-        raise TypeError(f"Invalid type passed to Period.__contains__: {type(other)}")
+        raise TypeError(f'Invalid type passed to Period.__contains__: {type(other)}')
 
     def __len__(self) -> int:
         if self.untilday is None:
             return 2**31 - 1  # Maximum value for a 32-bit signed integer
-        return (self.untilday - self.fromday).days
+        return self.untilday - self.fromday  # Day - Day is already a number of days
 
     def __eq__(self, other) -> bool:
         return self.fromday == other.fromday and self.untilday == other.untilday
 
-    def __and__(self, other: 'Period') -> 'Period':
+    def __and__(self, other: Period) -> Period:
         """
         Calculate the overlap between this period and another period using the & operator.
-        
+
         :param other: Another Period object to calculate overlap with
         :return: A new Period object representing the overlap, or None if there's no overlap
         """
         if self.untilday and other.untilday:
             if self.untilday <= other.fromday or other.untilday <= self.fromday:
                 return None  # No overlap
-        elif self.untilday and self.untilday <= other.fromday:
-            return None  # No overlap
-        elif other.untilday and other.untilday <= self.fromday:
+        elif self.untilday and self.untilday <= other.fromday or other.untilday and other.untilday <= self.fromday:
             return None  # No overlap
 
         overlap_start = max(self.fromday, other.fromday)
@@ -89,10 +87,10 @@ class Period:
 
         return Period(overlap_start, overlap_end)
 
-    def overlap(self, other: 'Period') -> 'Period':
+    def overlap(self, other: Period) -> Period:
         """
         Calculate the overlap between this period and another period.
-        
+
         :param other: Another Period object to calculate overlap with
         :return: A new Period object representing the overlap, or None if there's no overlap
         """
@@ -106,10 +104,10 @@ class Period:
         """Return True if the period is not empty, False otherwise."""
         return not self.is_empty()
 
-    def __or__(self, other: 'Period') -> 'Period':
+    def __or__(self, other: Period) -> Period:
         """
         Perform a union of this period with another period using the | operator.
-        
+
         :param other: Another Period object to union with
         :return: A new Period object representing the union
         """
@@ -117,27 +115,27 @@ class Period:
         end = max(self.untilday, other.untilday) if self.untilday and other.untilday else None
         return Period(start, end)
 
-    def union(self, other: 'Period') -> 'Period':
+    def union(self, other: Period) -> Period:
         """Combine this period with another, covering the entire range."""
         return self | other
 
-    def intersects(self, other: 'Period') -> bool:
+    def intersects(self, other: Period) -> bool:
         """Check if this period overlaps with another period."""
         if not self.untilday or not other.untilday:
             return self.fromday <= other.fromday or other.fromday <= self.fromday
         return self.fromday < other.untilday and other.fromday < self.untilday
 
-    def shift(self, days: int) -> 'Period':
+    def shift(self, days: int) -> Period:
         """Move the period forward or backward by a given number of days."""
         new_start = self.fromday.plus_days(days)
         new_end = self.untilday.plus_days(days) if self.untilday else None
         return Period(new_start, new_end)
 
-    def split(self, duration: int) -> list['Period']:
+    def split(self, duration: int) -> list[Period]:
         """Split the period into smaller periods of a given duration in days."""
         if not self.untilday:
-            raise ValueError("Cannot split an open-ended period")
-        
+            raise ValueError('Cannot split an open-ended period')
+
         result = []
         current = self.fromday
         while current < self.untilday:
